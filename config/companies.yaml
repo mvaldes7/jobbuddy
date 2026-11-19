@@ -335,13 +335,15 @@ companies:
       site: explore-career-opportunities
     active: true
   # industry: payer | 69 open roles, 1 matched target titles (2026-10-17)
+  # Disabled 2026-11-19: Workday job-detail requests fail with HTTPStatusError
+  # and retry long enough to blow the 25-minute GitHub Actions timeout.
   - name: Devoted Health
     ats: workday
     workday:
       host: devoted.wd1.myworkdayjobs.com
       tenant: devoted
       site: Devoted
-    active: true
+    active: false
   # industry: biotech | 9 open roles, 0 matched target titles (2026-10-17)
   - name: 23andMe
     ats: workday
