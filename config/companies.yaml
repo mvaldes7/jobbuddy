@@ -361,10 +361,12 @@ companies:
       site: Verily_Careers
     active: true
   # industry: provider | 34 open roles, 0 matched target titles (2026-10-17)
+  # Disabled 2026-11-23: Workday job-detail failures and HTTP 429 rate-limits
+  # follow the same pattern that blew the Nov 18 GitHub Actions timeout.
   - name: Cityblock Health
     ats: workday
     workday:
       host: cityblockhealth.wd1.myworkdayjobs.com
       tenant: cityblockhealth
       site: CityblockExternalCareerSite
-    active: true
+    active: false
