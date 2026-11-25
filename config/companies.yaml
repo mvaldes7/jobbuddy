@@ -353,13 +353,16 @@ companies:
       site: "23"
     active: true
   # industry: health-data | 84 open roles, 7 matched target titles (2026-10-17)
+  # Disabled 2026-11-25: Workday job-detail failures (7) and HTTP 429
+  # rate-limits (39) on Nov 23, the same pattern that blew the Nov 18
+  # GitHub Actions timeout.
   - name: Verily
     ats: workday
     workday:
       host: verily.wd1.myworkdayjobs.com
       tenant: verily
       site: Verily_Careers
-    active: true
+    active: false
   # industry: provider | 34 open roles, 0 matched target titles (2026-10-17)
   # Disabled 2026-11-23: Workday job-detail failures and HTTP 429 rate-limits
   # follow the same pattern that blew the Nov 18 GitHub Actions timeout.
