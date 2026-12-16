@@ -408,5 +408,55 @@ def list_apps(status: Optional[str] = typer.Option(None)) -> None:
             typer.echo(f"{a.id:>5}  {a.status:<18} {a.outcome:<10} {a.job.title[:50]:<50} {a.job.company_name or ''}")
 
 
+
+# =============================== Job Buddy chat delivery ===============================
+def _chat_transport(transport: Optional[str]):  # noqa: ANN202
+    import os
+
+    from jobbuddy.db.transport import build_transport
+
+    settings = get_settings()
+    chosen = transport or os.environ.get("DATABASE_TRANSPORT")
+    if not chosen:
+        chosen = "neon_http" if settings.database_url.startswith("postgres") else "sqlalchemy"
+    return build_transport(settings.model_copy(update={"database_transport": chosen}))
+
+
+@app.command("chat-pending")
+def chat_pending(dry_run: bool = typer.Option(False, "--dry-run", help="List only; do not mark anything shown"),
+                 transport: Optional[str] = TRANSPORT_OPT) -> None:
+    """List ready apps (and manual-apply leads) not yet shown to Mike, and mark them shown."""
+    from jobbuddy.chat_queue import pending
+    from jobbuddy.config import load_app_config
+
+    setup_logging()
+    t = _chat_transport(transport)
+    _echo(pending(t, load_app_config().matching.agent_score_threshold, dry_run=dry_run))
+
+
+@app.command("chat-decide")
+def chat_decide(approve: list[int] = typer.Option(None, "--approve", help="App id Mike approved (repeatable)"),
+                 reject: list[int] = typer.Option(None, "--reject", help="App id Mike rejected (repeatable)"),
+                 transport: Optional[str] = TRANSPORT_OPT) -> None:
+    """Record Mike's approve/reject replies from the Job Buddy chat. Never submits or applies."""
+    from jobbuddy.chat_queue import decide
+
+    setup_logging()
+    if not approve and not reject:
+        raise typer.BadParameter("give at least one --approve or --reject app id")
+    out = decide(_chat_transport(transport), list(approve or []), list(reject or []))
+    _echo(out)
+    if out["errors"]:
+        raise typer.Exit(code=1)
+
+
+@app.command("chat-decisions")
+def chat_decisions(transport: Optional[str] = TRANSPORT_OPT) -> None:
+    """List recorded Job Buddy chat decisions (read-only)."""
+    from jobbuddy.chat_queue import decisions
+
+    setup_logging()
+    _echo(decisions(_chat_transport(transport)))
+
 if __name__ == "__main__":
     app()

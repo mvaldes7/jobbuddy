@@ -110,6 +110,9 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     notify_email_to: str | None = None
     notifier: str | None = None
+    # Dec 16 2026: Mike moved recommendations to the Job Buddy Grok Bot chat. Telegram sends are OFF unless
+    # TELEGRAM_SENDS=true. While off, CI leaves ready (tailored) apps queued for `chat-pending`.
+    telegram_sends: bool = False
 
     candidate_profile_json: str | None = None
 

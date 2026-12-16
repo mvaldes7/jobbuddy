@@ -87,6 +87,9 @@ def format_low_confidence(items: list[dict[str, Any]], limit: int = 12) -> str:
 
 def build_notifier(settings: Any) -> Notifier:
     choice = (settings.notifier or "").lower()
+    # TELEGRAM_SENDS (default false): while off, never build a Telegram client, whatever NOTIFIER says.
+    if not getattr(settings, "telegram_sends", False) and choice in ("", "telegram"):
+        return NullNotifier()
     if choice in ("", "telegram") and settings.telegram_bot_token and settings.telegram_chat_id:
         from jobbuddy.notifiers.telegram import TelegramNotifier
 

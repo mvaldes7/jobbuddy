@@ -144,6 +144,7 @@ async def test_ingest_wellfound_resolves_via_public_ats_or_marks_manual_apply(se
     ats = session.query(Job).filter_by(source="ashby").one()
     assert ats.status == "found" and ats.apply_url.endswith("/application")
 
+    settings = settings.model_copy(update={"telegram_sends": True})  # digest is sent only when Telegram sends are on
     rt = build_runtime(settings, embedder=embedder, notifier=NullNotifier(), profile=profile)
     rt.cfg.matching.max_posting_age_days = 100000
     rt.cfg.matching.similarity_threshold = 0.0

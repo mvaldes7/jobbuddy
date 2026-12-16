@@ -470,6 +470,11 @@ def stage_manual_digest(session: Session, rt: Runtime, max_items: int = 15) -> d
             continue
         lines.append(job)
     lines = lines[:max_items]
+    if not telegram_sends_enabled(rt):
+        # Not sent and not marked digest_sent, so the leads stay available for the Job Buddy chat listing.
+        session.flush()
+        stats["telegram_sends"] = "disabled"
+        return stats
     if not lines or rt.cfg.pipeline.dry_run:
         session.flush()
         return stats
@@ -841,6 +846,14 @@ def build_report(session: Session) -> dict[str, Any]:
 SEND_READY_STATUSES = (AppStatus.TAILORED.value,)
 
 
+def telegram_sends_enabled(rt: Runtime) -> bool:
+    """TELEGRAM_SENDS env flag (default false). Test runtimes without settings keep the old Telegram behaviour."""
+    settings = getattr(rt, "settings", None)
+    if settings is None:
+        return True
+    return bool(getattr(settings, "telegram_sends", False))
+
+
 def _latest_score(session: Session, job: Job) -> tuple[int | None, dict[str, Any]]:
     row = session.scalar(select(JobScore).where(JobScore.job_id == job.id, JobScore.llm_score.is_not(None))
                          .order_by(JobScore.id.desc()).limit(1))
@@ -894,6 +907,16 @@ def stage_send_to_user(session: Session, rt: Runtime, app_ids: list[int] | None 
     then status 'sent_to_user'. jobbuddy never fills or submits application forms."""
     threshold = rt.cfg.matching.agent_score_threshold
     stats: dict[str, Any] = {"sent": 0, "below_threshold": 0, "no_cover_letter": 0, "failed": 0, "sent_ids": []}
+    if not telegram_sends_enabled(rt):
+        # Telegram delivery is off: send nothing and change nothing. Ready apps stay 'tailored' (queued) until
+        # the daily routine lists them for Mike in the Job Buddy chat (chat-pending), which marks them shown.
+        q = select(func.count(Application.id)).where(Application.status.in_(statuses))
+        if app_ids:
+            q = q.where(Application.id.in_(app_ids))
+        stats.update({"telegram_sends": "disabled", "queued_for_chat": int(session.scalar(q) or 0)})
+        log.info("telegram sends disabled: %s app(s) in %s stay queued for the Job Buddy chat",
+                 stats["queued_for_chat"], list(statuses))
+        return stats
     q = select(Application).where(Application.status.in_(statuses)).order_by(Application.id)
     if app_ids:
         q = q.where(Application.id.in_(app_ids))
